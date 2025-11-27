@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Gestão Pro</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+    }
+
+    header {
+      background-color: #4CAF50;
+      padding: 20px;
+      color: white;
+      text-align: center;
+      position: relative;
+    }
+
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #4CAF50;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #388E3C;
+    }
+
+    main {
+      padding: 30px;
+      text-align: center;
+    }
+
+    .card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 25px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: inline-block;
+      margin: 10px;
+      width: 200px;
+    }
+
+    .card h3 {
+      color: #4CAF50;
+      margin-bottom: 10px;
+    }
+
+    .logout-btn {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background-color: #d32f2f;
+    }
+
+    .charts-container {
+      max-width: 900px;
+      margin: 40px auto 0;
+      display: flex;
+      justify-content: space-around;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    canvas {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      padding: 15px;
+      max-width: 400px;
+      width: 100%;
+      height: 300px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Painel Principal</h1>
+    <button class="logout-btn" onclick="logout()">Sair</button>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+  </nav>
+
+  <main>
+    <h2>Bem-vindo ao sistema de gestão!</h2>
+    <div class="card">
+      <h3>Clientes</h3>
+      <p id="card-clientes">Carregando...</p>
+    </div>
+    <div class="card">
+      <h3>Produtos</h3>
+      <p id="card-estoque">Carregando...</p>
+    </div>
+    <div class="card">
+      <h3>Faturamento</h3>
+      <p id="card-faturamento">Carregando...</p>
+    </div>
+
+    <div class="charts-container">
+      <canvas id="graficoVendas"></canvas>
+      <canvas id="graficoFinanceiro"></canvas>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let graficoVendasInstance = null;
+    let graficoFinanceiroInstance = null;
+
+    function logout() {
+      alert("Logout simulado!");
+      window.location.href = "index.html";
+    }
+
+    async function carregarDashboard() {
+      try {
+        const resposta = await fetch('/dashboard/dados');
+        const dados = await resposta.json();
+
+        if (dados.sucesso) {
+          document.getElementById('card-clientes').textContent = `+ de ${dados.totalClientes} cadastrados`;
+          document.getElementById('card-estoque').textContent = `${dados.totalProdutos} unidades no estoque`;
+          const totalVendas = dados.vendasPorMes.reduce((a, b) => a + b, 0);
+          document.getElementById('card-faturamento').textContent = `R$ ${totalVendas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} este mês`;
+
+          atualizarGraficoVendas(dados.vendasPorMes);
+        }
+      } catch (erro) {
+        console.error('Erro ao carregar dashboard:', erro);
+      }
+    }
+
+    function atualizarGraficoVendas(dados) {
+      const ctx = document.getElementById('graficoVendas').getContext('2d');
+      if (graficoVendasInstance) {
+        graficoVendasInstance.data.datasets[0].data = dados;
+        graficoVendasInstance.update();
+      } else {
+        graficoVendasInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+            datasets: [{
+              label: 'Vendas (R$)',
+              data: dados,
+              backgroundColor: 'rgba(76, 175, 80, 0.7)',
+              borderRadius: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true }
+            }
+          }
+        });
+      }
+    }
+
+    async function carregarGraficoFinanceiro() {
+      try {
+        const resposta = await fetch('/dashboard/financeiro');
+        const dados = await resposta.json();
+
+        if (dados.sucesso) {
+          const ctx = document.getElementById('graficoFinanceiro').getContext('2d');
+          if (graficoFinanceiroInstance) {
+            graficoFinanceiroInstance.data.datasets[0].data = dados.entradas;
+            graficoFinanceiroInstance.data.datasets[1].data = dados.saidas;
+            graficoFinanceiroInstance.update();
+          } else {
+            graficoFinanceiroInstance = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+                datasets: [
+                  {
+                    label: 'Entradas (R$)',
+                    data: dados.entradas,
+                    borderColor: 'rgba(33, 150, 243, 0.8)',
+                    fill: false,
+                    tension: 0.3
+                  },
+                  {
+                    label: 'Saídas (R$)',
+                    data: dados.saidas,
+                    borderColor: 'rgba(244, 67, 54, 0.8)',
+                    fill: false,
+                    tension: 0.3
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                scales: {
+                  y: { beginAtZero: true }
+                }
+              }
+            });
+          }
+        }
+      } catch (erro) {
+        console.error('Erro ao carregar gráfico financeiro:', erro);
+      }
+    }
+
+    carregarDashboard();
+    carregarGraficoFinanceiro();
+    setInterval(() => {
+      carregarDashboard();
+      carregarGraficoFinanceiro();
+    }, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Backup - Gestão Pro</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+    }
+
+    header {
+      background-color: #4CAF50;
+      padding: 20px;
+      color: white;
+      text-align: center;
+    }
+
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #4CAF50;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #388E3C;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 50px 20px;
+    }
+
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .container h2 {
+      color: #4CAF50;
+      margin-bottom: 20px;
+    }
+
+    .container button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 12px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .container button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Backup</h1>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <div class="container">
+      <h2>Gerenciamento de Backup</h2>
+      <button onclick="simularBackup()">Fazer Backup Agora</button>
+      <button onclick="simularRestauracao()">Restaurar Backup</button>
+    </div>
+  </main>
+
+  <script>
+    function simularBackup() {
+      alert("Backup simulado com sucesso!");
+    }
+
+    function simularRestauracao() {
+      alert("Restaurando backup simulado...");
+    }
+  </script>
+</body>
+</html>

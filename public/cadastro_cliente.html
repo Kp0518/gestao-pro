@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadastro de Clientes - Gestão Pro</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; }
+    header { background-color: #4CAF50; padding: 20px; color: white; text-align: center; }
+    nav { background-color: #ffffff; display: flex; justify-content: center; gap: 20px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    nav a { text-decoration: none; color: #4CAF50; font-weight: bold; }
+    nav a:hover { color: #388E3C; }
+    main { display: flex; flex-direction: column; align-items: center; padding: 30px; }
+    .form-container { background-color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 400px; margin-bottom: 20px; }
+    .form-container h2 { color: #4CAF50; text-align: center; margin-bottom: 20px; }
+    .form-container input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; }
+    .form-container button { width: 100%; background-color: #4CAF50; color: white; padding: 10px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    .form-container button:hover { background-color: #45a049; }
+    table { width: 100%; max-width: 800px; border-collapse: collapse; background-color: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    th, td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+    th { background-color: #4CAF50; color: white; }
+    .btn-excluir, .btn-editar { padding: 6px 12px; border: none; border-radius: 5px; color: white; cursor: pointer; }
+    .btn-excluir { background-color: #f44336; }
+    .btn-excluir:hover { background-color: #d32f2f; }
+    .btn-editar { background-color: #2196F3; margin-right: 5px; }
+    .btn-editar:hover { background-color: #1976D2; }
+    #paginacao button { margin: 0 3px; padding: 5px 10px; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Cadastro de Clientes</h1>
+  </header>
+  
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <div class="form-container">
+      <h2 id="form-titulo">Cadastrar Cliente</h2>
+      <form id="form-cliente">
+        <input type="text" id="nome" placeholder="Nome completo" required />
+        <input type="text" id="cpf" placeholder="CPF" required />
+        <input type="email" id="email" placeholder="E-mail" />
+        <input type="tel" id="telefone" placeholder="Telefone" />
+        <button type="submit" id="btn-form">Cadastrar</button>
+      </form>
+      <div style="margin-top: 10px;">
+        <input type="text" id="busca" placeholder="Buscar por nome ou CPF" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+      </div>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <button onclick="window.location.href='/exportar-clientes/pdf'">📄 Exportar PDF</button>
+      <button onclick="window.location.href='/exportar-clientes/excel'">📊 Exportar Excel</button>
+    </div>
+
+    <table id="tabela-clientes">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>CPF</th>
+          <th>E-mail</th>
+          <th>Telefone</th>
+          <th>Ações</th>
+          <th>Data de Cadastro</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div id="paginacao"></div>
+  </main>
+
+  <script>
+    $(document).ready(() => {
+      $('#cpf').mask('000.000.000-00');
+    });
+  </script>
+
+  <script>
+  let clienteEmEdicao = null;
+  let paginaAtual = 1;
+  const limitePorPagina = 10;
+
+  // Função de validação de CPF
+  function validarCPF(cpf) {
+    cpf = cpf.replace(/[^\d]+/g, '');
+    if (cpf.length !== 11) return false;
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
+
+    let soma = 0, resto;
+    for (let i = 1; i <= 9; i++) soma += parseInt(cpf.substring(i - 1, i)) * (11 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.substring(9, 10))) return false;
+
+    soma = 0;
+    for (let i = 1; i <= 10; i++) soma += parseInt(cpf.substring(i - 1, i)) * (12 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.substring(10, 11))) return false;
+
+    return true;
+  }
+
+  document.getElementById('form-cliente').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const nome = document.getElementById('nome').value.trim();
+    const cpf = document.getElementById('cpf').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+
+    // ✅ Validação do CPF
+    if (!validarCPF(cpf)) {
+      alert('CPF inválido! Verifique e tente novamente.');
+      return;
+    }
+
+    let url = '/cadastro_cliente';
+    let metodo = 'POST';
+    if (clienteEmEdicao) {
+      url = `/clientes/${clienteEmEdicao}`;
+      metodo = 'PUT';
+    }
+
+    const resposta = await fetch(url, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, cpf, email, telefone })
+    });
+
+    const resultado = await resposta.json();
+    if (resultado.sucesso) {
+      alert(clienteEmEdicao ? 'Cliente atualizado!' : 'Cliente cadastrado!');
+      clienteEmEdicao = null;
+      document.getElementById('form-cliente').reset();
+      document.getElementById('btn-form').textContent = 'Cadastrar';
+      document.getElementById('form-titulo').textContent = 'Cadastrar Cliente';
+      carregarClientes();
+    } else {
+      alert(resultado.erro || 'Erro no cadastro');
+    }
+  });
+
+  function editarCliente(id, nome, cpf, email, telefone) {
+    document.getElementById('nome').value = nome;
+    document.getElementById('cpf').value = cpf;
+    document.getElementById('email').value = email;
+    document.getElementById('telefone').value = telefone;
+    clienteEmEdicao = id;
+    document.getElementById('btn-form').textContent = 'Salvar Alterações';
+    document.getElementById('form-titulo').textContent = 'Editar Cliente';
+  }
+
+  async function excluirCliente(id) {
+    if (!confirm('Tem certeza que deseja excluir?')) return;
+
+    const resposta = await fetch(`/clientes/${id}`, { method: 'DELETE' });
+    const resultado = await resposta.json();
+    if (resultado.sucesso) {
+      alert('Cliente excluído');
+      carregarClientes();
+    } else {
+      alert('Erro ao excluir');
+    }
+  }
+
+  async function carregarClientes(pagina = 1) {
+    const busca = document.getElementById('busca').value;
+    const url = `/clientes?page=${pagina}&limit=${limitePorPagina}`;
+    const resposta = await fetch(url);
+    const dados = await resposta.json();
+
+    if (dados.sucesso) {
+      const tabela = document.querySelector('#tabela-clientes tbody');
+      tabela.innerHTML = '';
+
+      dados.clientes.forEach(cliente => {
+        if (
+          busca &&
+          !cliente.nome.toLowerCase().includes(busca.toLowerCase()) &&
+          !cliente.cpf.includes(busca)
+        ) return;
+
+        const linha = document.createElement('tr');
+        linha.innerHTML = `
+          <td>${cliente.nome}</td>
+          <td>${cliente.cpf}</td>
+          <td>${cliente.email}</td>
+          <td>${cliente.telefone}</td>
+          <td>
+            <button class="btn-editar" onclick="editarCliente(${cliente.id}, '${cliente.nome}', '${cliente.cpf}', '${cliente.email}', '${cliente.telefone}')">Editar</button>
+            <button class="btn-excluir" onclick="excluirCliente(${cliente.id})">Excluir</button>
+          </td>
+          <td>${new Date(cliente.data_cadastro).toLocaleDateString('pt-BR')}</td>
+        `;
+        tabela.appendChild(linha);
+      });
+
+      renderizarPaginacao(dados.page, dados.totalPages);
+    }
+  }
+
+  function renderizarPaginacao(pagina, totalPaginas) {
+    const container = document.getElementById('paginacao');
+    container.innerHTML = '';
+
+    for (let i = 1; i <= totalPaginas; i++) {
+      const botao = document.createElement('button');
+      botao.textContent = i;
+      botao.disabled = i === pagina;
+      botao.onclick = () => carregarClientes(i);
+      container.appendChild(botao);
+    }
+  }
+
+  document.getElementById('busca').addEventListener('input', () => carregarClientes());
+  carregarClientes();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat - Gestão Pro</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+    }
+
+    header {
+      background-color: #4CAF50;
+      padding: 20px;
+      color: white;
+      text-align: center;
+    }
+
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #4CAF50;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #388E3C;
+    }
+
+    .chat-container {
+      max-width: 600px;
+      margin: 30px auto;
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .chat-box {
+      height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-bottom: 15px;
+      background-color: #fafafa;
+    }
+
+    .chat-message {
+      margin-bottom: 10px;
+      padding: 8px;
+      border-radius: 5px;
+      background-color: #e0f2f1;
+    }
+
+    .chat-input {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .chat-input button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .chat-input button:hover {
+      background-color: #388E3C;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Chat</h1>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <div class="chat-container">
+    <div class="chat-box" id="chatBox">
+      <!-- 🔄 Aqui serão carregadas as mensagens do banco de dados futuramente -->
+    </div>
+
+    <div class="chat-input">
+      <input type="text" id="mensagem" placeholder="Digite sua mensagem..." />
+      <button onclick="enviarMensagem()">Enviar</button>
+    </div>
+  </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+
+  const chatBox = document.getElementById('chatBox');
+  const input = document.getElementById('mensagem');
+
+  function enviarMensagem() {
+    const texto = input.value.trim();
+    if (texto) {
+      const msg = { usuario: 'Usuário', conteudo: texto };
+      socket.emit('chat message', msg);
+      input.value = '';
+    }
+  }
+
+  // Receber histórico
+  socket.on('historico', (msgs) => {
+    msgs.forEach(msg => {
+      adicionarMensagem(msg);
+    });
+  });
+
+  // Nova mensagem em tempo real
+  socket.on('chat message', (msg) => {
+    adicionarMensagem(msg);
+  });
+
+  function adicionarMensagem(msg) {
+    const div = document.createElement('div');
+    div.className = 'chat-message';
+    div.innerText = `${msg.usuario}: ${msg.conteudo}`;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+</script>
+</body>
+</html>
+

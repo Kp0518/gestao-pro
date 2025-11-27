@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Estoque - Gestão Pro</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; }
+    header { background-color: #4CAF50; padding: 20px; color: white; text-align: center; }
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    nav a { text-decoration: none; color: #4CAF50; font-weight: bold; }
+    nav a:hover { color: #388E3C; }
+    main { padding: 30px; text-align: center; }
+
+    form {
+      background-color: #ffffff;
+      display: inline-block;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    form input, form select {
+      display: block;
+      margin: 10px auto;
+      padding: 10px;
+      width: 250px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    form button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    form button:hover { background-color: #388E3C; }
+
+    .mensagem-sucesso {
+      color: #4CAF50;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .botoes-exportar {
+      margin: 20px;
+    }
+
+    .botoes-exportar button {
+      background-color: #fff;
+      color: #333;
+      border: 1px solid #ccc;
+      padding: 8px 16px;
+      border-radius: 5px;
+      margin: 5px;
+      cursor: pointer;
+    }
+
+    .botoes-exportar button:hover {
+      background-color: #eee;
+    }
+
+    .filtro-busca {
+      margin: 20px;
+    }
+
+    .filtro-busca input {
+      padding: 8px;
+      width: 250px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    table {
+      width: 90%;
+      margin: 0 auto;
+      border-collapse: collapse;
+      background-color: white;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+
+    table th, table td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: center;
+    }
+
+    table th {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .btn-editar, .btn-excluir {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .btn-editar { background-color: #2196F3; margin-right: 5px; }
+    .btn-editar:hover { background-color: #1976D2; }
+
+    .btn-excluir { background-color: #f44336; }
+    .btn-excluir:hover { background-color: #d32f2f; }
+
+    #total-estoque {
+      margin: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Controle de Estoque</h1>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <h2>Cadastro de Produto</h2>
+    <div id="mensagem" class="mensagem-sucesso" style="display: none;">
+      Produto cadastrado com sucesso!
+    </div>
+
+    <form id="formEstoque">
+      <input type="text" id="produto" placeholder="Nome do Produto" required />
+      <input type="number" id="quantidade" placeholder="Quantidade" required />
+      <input type="number" id="preco" placeholder="Preço (R$)" required step="0.01" />
+      <input type="text" id="categoria" placeholder="Categoria" required />
+      <button type="submit">Cadastrar Produto</button>
+    </form>
+
+    <div class="filtro-busca">
+      <input type="text" id="filtro" placeholder="Buscar por produto ou categoria..." oninput="carregarEstoque()">
+    </div>
+
+    <div id="total-estoque">Total em Estoque: R$ 0,00</div>
+
+    <div class="botoes-exportar">
+      <button onclick="window.location.href='/exportar-estoque/pdf'">📄 Exportar PDF</button>
+      <button onclick="window.location.href='/exportar-estoque/excel'">📊 Exportar Excel</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Quantidade</th>
+          <th>Preço</th>
+          <th>Categoria</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaEstoque"></tbody>
+    </table>
+  </main>
+
+  <script>
+    let idEditando = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('formEstoque');
+      const tabela = document.getElementById('tabelaEstoque');
+      const mensagem = document.getElementById('mensagem');
+      const totalSpan = document.getElementById('total-estoque');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const produto = document.getElementById('produto').value;
+        const quantidade = document.getElementById('quantidade').value;
+        const preco = document.getElementById('preco').value;
+        const categoria = document.getElementById('categoria').value;
+
+        const url = idEditando ? `/estoque/${idEditando}` : '/estoque';
+        const metodo = idEditando ? 'PUT' : 'POST';
+
+        const resposta = await fetch(url, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ produto, quantidade, preco, categoria })
+        });
+
+        const resultado = await resposta.json();
+        if (resultado.sucesso) {
+          mensagem.textContent = idEditando ? 'Produto atualizado com sucesso!' : 'Produto cadastrado com sucesso!';
+          mensagem.style.display = 'block';
+          form.reset();
+          idEditando = null;
+          form.querySelector('button').textContent = 'Cadastrar Produto';
+          carregarEstoque();
+        } else {
+          alert('Erro ao salvar produto');
+        }
+      });
+
+      window.carregarEstoque = async () => {
+        const filtro = document.getElementById('filtro').value.toLowerCase();
+        const resposta = await fetch('/estoque');
+        const dados = await resposta.json();
+        tabela.innerHTML = '';
+
+        if (dados.sucesso) {
+          let total = 0;
+
+          dados.produtos.forEach(item => {
+            if (
+              filtro &&
+              !item.produto.toLowerCase().includes(filtro) &&
+              !item.categoria.toLowerCase().includes(filtro)
+            ) return;
+
+            const linha = document.createElement('tr');
+            linha.innerHTML = `
+              <td>${item.produto}</td>
+              <td>${item.quantidade}</td>
+              <td>R$ ${Number(item.preco).toFixed(2).replace('.', ',')}</td>
+              <td>${item.categoria}</td>
+              <td>
+                <button class="btn-editar" onclick="editarProduto(${item.id}, '${item.produto}', ${item.quantidade}, ${item.preco}, '${item.categoria}')">Editar</button>
+                <button class="btn-excluir" onclick="excluirProduto(${item.id})">Excluir</button>
+              </td>
+            `;
+            tabela.appendChild(linha);
+            total += item.quantidade * item.preco;
+          });
+
+          totalSpan.textContent = `Total em Estoque: R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+      };
+
+      window.editarProduto = (id, produto, quantidade, preco, categoria) => {
+        document.getElementById('produto').value = produto;
+        document.getElementById('quantidade').value = quantidade;
+        document.getElementById('preco').value = preco;
+        document.getElementById('categoria').value = categoria;
+        idEditando = id;
+        form.querySelector('button').textContent = 'Atualizar Produto';
+      };
+
+      window.excluirProduto = async (id) => {
+        if (!confirm('Deseja realmente excluir este produto?')) return;
+        const resposta = await fetch(`/estoque/${id}`, { method: 'DELETE' });
+        const resultado = await resposta.json();
+        if (resultado.sucesso) {
+          alert('Produto excluído com sucesso!');
+          carregarEstoque();
+        } else {
+          alert('Erro ao excluir produto');
+        }
+      };
+
+      carregarEstoque();
+    });
+  </script>
+</body>
+</html>

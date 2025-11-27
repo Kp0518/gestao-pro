@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vendas - Gestão Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; }
+    header { background-color: #4CAF50; padding: 20px; color: white; text-align: center; }
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    nav a { text-decoration: none; color: #4CAF50; font-weight: bold; }
+    nav a:hover { color: #388E3C; }
+    main { display: flex; flex-direction: column; align-items: center; padding: 30px; }
+    .form-container {
+      background-color: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 20px;
+    }
+    .form-container h2 {
+      color: #4CAF50;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .form-container input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .form-container button {
+      width: 100%;
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .form-container button:hover { background-color: #45a049; }
+
+    #filtro {
+      width: 100%;
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .export-buttons {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .export-buttons button {
+      background-color: white;
+      color: black;
+      border: 1px solid #ccc;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 0 5px;
+    }
+
+    .export-buttons button:hover {
+      background-color: #f0f0f0;
+    }
+
+    table {
+      width: 100%;
+      max-width: 900px;
+      border-collapse: collapse;
+      background-color: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .acao-button {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 2px;
+    }
+
+    .editar {
+      background-color: #2196F3;
+      color: white;
+    }
+
+    .excluir {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .editar:hover { background-color: #1976D2; }
+    .excluir:hover { background-color: #d32f2f; }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Vendas</h1>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <div class="form-container">
+      <h2>Registrar Venda</h2>
+      <form id="form-venda">
+        <input type="hidden" id="venda-id" />
+        <input type="text" id="cpf" placeholder="CPF do Cliente" required />
+        <input type="text" id="nome" placeholder="Nome do Cliente" readonly />
+        <input type="text" id="produto" placeholder="Produto Vendido" required />
+        <input type="number" id="quantidade" placeholder="Quantidade" required />
+        <input type="number" id="valor" placeholder="Valor (R$)" step="0.01" required />
+        <button type="submit">Registrar Venda</button>
+        <input type="text" id="filtro" placeholder=" Buscar por cliente ou produto..." />
+      </form>
+    </div>
+
+    <div class="export-buttons">
+      <button onclick="window.location.href='/exportar-vendas/pdf'">📄 Exportar PDF</button>
+      <button onclick="window.location.href='/exportar-vendas/excel'">📊 Exportar Excel</button>
+    </div>
+
+    <h3>Vendas Registradas</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>CPF</th>
+          <th>Cliente</th>
+          <th>Produto</th>
+          <th>Valor</th>
+          <th>Quantidade</th>
+          <th>Data</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-vendas"></tbody>
+    </table>
+  </main>
+
+  <script>
+    $(document).ready(function () {
+      $('#cpf').mask('000.000.000-00');
+      const form = $('#form-venda');
+
+      function carregarVendas() {
+        fetch('/vendas')
+          .then(res => res.json())
+          .then(dados => {
+            if (dados.sucesso) {
+              const termo = $('#filtro').val().toLowerCase();
+              const tbody = $('#tabela-vendas');
+              tbody.empty();
+              dados.vendas.forEach(venda => {
+                if (
+                  venda.nome_cliente.toLowerCase().includes(termo) ||
+                  venda.produto.toLowerCase().includes(termo)
+                ) {
+                  const linha = `
+  <tr data-id="${venda.id}">
+    <td>${venda.cpf}</td>
+    <td>${venda.nome_cliente}</td>
+    <td>${venda.produto}</td>
+    <td>R$ ${parseFloat(venda.valor).toFixed(2).replace('.', ',')}</td>
+    <td>${venda.quantidade}</td>
+    <td>${new Date(venda.data_venda).toLocaleDateString('pt-BR')}</td>
+    <td>
+      <button class="acao-button editar" onclick="editarVenda(${venda.id})">Editar</button>
+      <button class="acao-button excluir" onclick="excluirVenda(${venda.id})">Excluir</button>
+    </td>
+  </tr>`;
+                  tbody.append(linha);
+                }
+              });
+            }
+          });
+      }
+
+      $('#filtro').on('input', carregarVendas);
+
+      $('#cpf').on('blur', async function () {
+        const cpf = $('#cpf').val(); // mantém com pontos e traço
+        const resposta = await fetch(`/clientes/cpf/${encodeURIComponent(cpf)}`);
+        const dados = await resposta.json();
+        $('#nome').val(dados.sucesso ? dados.nome : '');
+      });
+
+      form.on('submit', async function (e) {
+        e.preventDefault();
+        const id = $('#venda-id').val();
+        const dados = {
+          cpf: $('#cpf').val().replace(/\D/g, ''),
+          nome_cliente: $('#nome').val(),
+          produto: $('#produto').val(),
+          valor: parseFloat($('#valor').val()),
+          quantidade: parseInt($('#quantidade').val())
+        };
+
+        const url = id ? `/vendas/${id}` : '/vendas';
+        const metodo = id ? 'PUT' : 'POST';
+
+        const resposta = await fetch(url, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dados)
+        });
+
+        const resultado = await resposta.json();
+        alert(resultado.sucesso ? 'Venda registrada com sucesso!' : resultado.erro || 'Erro ao registrar venda.');
+
+        form[0].reset();
+        $('#venda-id').val('');
+        carregarVendas();
+      });
+
+      window.editarVenda = async function (id) {
+        const resposta = await fetch('/vendas');
+        const dados = await resposta.json();
+        const venda = dados.vendas.find(v => v.id === id);
+        if (venda) {
+          $('#venda-id').val(venda.id);
+          $('#cpf').val(venda.cpf);
+          $('#nome').val(venda.nome_cliente);
+          $('#produto').val(venda.produto);
+          $('#valor').val(venda.valor);
+          $('#quantidade').val(venda.quantidade);
+        }
+      };
+
+      window.excluirVenda = async function (id) {
+        if (confirm('Tem certeza que deseja excluir esta venda?')) {
+          const resposta = await fetch(`/vendas/${id}`, { method: 'DELETE' });
+          const resultado = await resposta.json();
+          if (resultado.sucesso) {
+            carregarVendas();
+          } else {
+            alert('Erro ao excluir venda.');
+          }
+        }
+      };
+
+      carregarVendas();
+    });
+  </script>
+</body>
+</html>

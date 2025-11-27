@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Financeiro - Gestão Pro</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; }
+    header { background-color: #4CAF50; padding: 20px; color: white; text-align: center; }
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    nav a { text-decoration: none; color: #4CAF50; font-weight: bold; }
+    nav a:hover { color: #388E3C; }
+    main { display: flex; flex-direction: column; align-items: center; padding: 30px; }
+    .form-container {
+      background-color: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 30px;
+    }
+    .form-container h2 {
+      color: #4CAF50;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .form-container input, .form-container select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .form-container button {
+      width: 100%;
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .form-container button:hover { background-color: #45a049; }
+
+    .filtros {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      max-width: 800px;
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .filtros select, .filtros input {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .export-buttons {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .export-buttons button {
+      background-color: white;
+      color: black;
+      border: 1px solid #ccc;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 0 5px;
+    }
+    .export-buttons button:hover {
+      background-color: #f0f0f0;
+    }
+
+    table {
+      width: 100%;
+      max-width: 800px;
+      border-collapse: collapse;
+      background-color: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .btn-editar, .btn-excluir {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .btn-editar { background-color: #2196F3; margin-right: 5px; }
+    .btn-editar:hover { background-color: #1976D2; }
+
+    .btn-excluir { background-color: #f44336; }
+    .btn-excluir:hover { background-color: #d32f2f; }
+
+    #saldo-container {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Financeiro</h1>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <!-- Formulário de lançamento -->
+    <div class="form-container">
+      <h2>Lançamento Financeiro</h2>
+      <form id="form-financeiro">
+        <select id="tipo" required>
+          <option value="">Selecione o tipo</option>
+          <option value="entrada">Entrada</option>
+          <option value="saida">Saída</option>
+        </select>
+        <input type="text" id="descricao" placeholder="Descrição" required>
+        <input type="number" id="valor" placeholder="Valor (R$)" required>
+        <input type="date" id="data_lancamento" required>
+        <button type="submit">Salvar</button>
+      </form>
+    </div>
+
+    <!-- Saldo Atual -->
+    <div id="saldo-container">
+      <h3> Saldo Atual: <span id="saldo-atual">R$ 0,00</span></h3>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filtros">
+      <select id="filtro-tipo">
+        <option value="">Todos os tipos</option>
+        <option value="entrada">Entradas</option>
+        <option value="saida">Saídas</option>
+      </select>
+      <input type="date" id="filtro-inicio">
+      <input type="date" id="filtro-fim">
+      <button onclick="carregarLancamentos()">Filtrar</button>
+    </div>
+
+    <!-- Botões de exportação -->
+    <div class="export-buttons">
+      <button onclick="window.location.href='/exportar-financeiro/pdf'">📄 Exportar PDF</button>
+      <button onclick="window.location.href='/exportar-financeiro/excel'">📊 Exportar Excel</button>
+    </div>
+
+    <!-- Tabela -->
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Tipo</th>
+          <th>Descrição</th>
+          <th>Valor</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-financeiro"></tbody>
+    </table>
+  </main>
+
+  <script>
+    let idEditando = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('form-financeiro');
+      const tabela = document.getElementById('tabela-financeiro');
+      const saldoSpan = document.getElementById('saldo-atual');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const tipo = document.getElementById('tipo').value;
+        const descricao = document.getElementById('descricao').value;
+        const valor = parseFloat(document.getElementById('valor').value);
+        const data = document.getElementById('data_lancamento').value;
+
+        const url = idEditando ? `/financeiro/${idEditando}` : '/financeiro';
+        const metodo = idEditando ? 'PUT' : 'POST';
+
+        const resposta = await fetch(url, {
+          method: metodo,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tipo, descricao, valor, data_lancamento: data })
+        });
+
+        const resultado = await resposta.json();
+        if (resultado.sucesso) {
+          alert(idEditando ? 'Lançamento atualizado!' : 'Lançamento salvo com sucesso!');
+          form.reset();
+          idEditando = null;
+          form.querySelector('button').textContent = 'Salvar';
+          carregarLancamentos();
+        } else {
+          alert('Erro ao salvar lançamento');
+        }
+      });
+
+      window.carregarLancamentos = async () => {
+        const tipo = document.getElementById('filtro-tipo').value;
+        const inicio = document.getElementById('filtro-inicio').value;
+        const fim = document.getElementById('filtro-fim').value;
+
+        const resposta = await fetch('/financeiro');
+        const dados = await resposta.json();
+        tabela.innerHTML = '';
+
+        if (dados.sucesso) {
+          let saldo = 0;
+
+          dados.lancamentos.forEach(item => {
+            const dataFormatada = new Date(item.data_lancamento).toISOString().split('T')[0];
+
+            const dentroDoFiltro =
+              (!tipo || item.tipo === tipo) &&
+              (!inicio || dataFormatada >= inicio) &&
+              (!fim || dataFormatada <= fim);
+
+            if (!dentroDoFiltro) return;
+
+           const linha = document.createElement('tr');
+          linha.innerHTML = `
+           <td>${new Date(item.data_lancamento).toLocaleDateString('pt-BR')}</td>
+           <td>${item.tipo.charAt(0).toUpperCase() + item.tipo.slice(1)}</td>
+           <td>${item.descricao}</td>
+           <td>R$ ${parseFloat(item.valor).toFixed(2).replace('.', ',')}</td>
+           <td>
+           <button class="btn-editar" onclick='editarLancamento(${item.id}, ${JSON.stringify(item.tipo)}, ${JSON.stringify(item.descricao)}, ${item.valor}, ${JSON.stringify(dataFormatada)})'>Editar</button>
+           <button class="btn-excluir" onclick="excluirLancamento(${item.id})">Excluir</button>
+           </td>
+`         ;
+            tabela.appendChild(linha);
+
+            saldo += item.tipo === 'entrada' ? parseFloat(item.valor) : -parseFloat(item.valor);
+          });
+
+          saldoSpan.textContent = 'R$ ' + saldo.toFixed(2).replace('.', ',');
+        }
+      };
+
+      window.editarLancamento = (id, tipo, descricao, valor, data) => {
+        document.getElementById('tipo').value = tipo;
+        document.getElementById('descricao').value = descricao;
+        document.getElementById('valor').value = valor;
+        document.getElementById('data_lancamento').value = data;
+        idEditando = id;
+        document.querySelector('#form-financeiro button').textContent = 'Atualizar';
+      };
+
+      window.excluirLancamento = async (id) => {
+        if (!confirm('Deseja realmente excluir este lançamento?')) return;
+        const resposta = await fetch(`/financeiro/${id}`, { method: 'DELETE' });
+        const resultado = await resposta.json();
+        if (resultado.sucesso) {
+          alert('Lançamento excluído!');
+          carregarLancamentos();
+        } else {
+          alert('Erro ao excluir lançamento');
+        }
+      };
+
+      carregarLancamentos();
+    });
+  </script>
+</body>
+</html>

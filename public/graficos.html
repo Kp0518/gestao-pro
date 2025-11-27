@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestão Pro - Gráficos</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f2f5;
+    }
+
+    header {
+      background-color: #4CAF50;
+      padding: 20px;
+      color: white;
+      text-align: center;
+      position: relative;
+    }
+
+    nav {
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #4CAF50;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #388E3C;
+    }
+
+    main {
+      padding: 30px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h2 {
+      color: #4CAF50;
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .grafico-container {
+      margin-bottom: 50px;
+      background-color: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    .logout-btn {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background-color: #d32f2f;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestão Pro - Análise Gráfica</h1>
+    <button class="logout-btn" onclick="logout()">Sair</button>
+  </header>
+
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cadastro_cliente.html">Clientes</a>
+    <a href="estoque.html">Estoque</a>
+    <a href="vendas.html">Vendas</a>
+    <a href="financeiro.html">Financeiro</a>
+    <a href="graficos.html">Gráfico</a>
+    <a href="backup.html">Backup</a>
+    <a href="chat.html">Chat</a>
+    <a href="index.html">Sair</a>
+  </nav>
+
+  <main>
+    <h2>Indicadores Visuais</h2>
+
+    <div class="grafico-container">
+      <h3>Vendas por Mês</h3>
+      <canvas id="graficoVendas"></canvas>
+    </div>
+
+    <div class="grafico-container">
+      <h3>Entradas e Saídas Financeiras</h3>
+      <canvas id="graficoFinanceiro"></canvas>
+    </div>
+
+    <div class="grafico-container">
+      <h3>Fluxo de Estoque</h3>
+      <canvas id="graficoEstoque"></canvas>
+    </div>
+  </main>
+
+  <script>
+    function logout() {
+      alert("Logout simulado!");
+      window.location.href = "index.html";
+    }
+
+    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+    async function carregarGraficos() {
+      // Gráfico de Vendas
+      const resVendas = await fetch('/graficos/vendas');
+      const dadosVendas = await resVendas.json();
+
+      new Chart(document.getElementById('graficoVendas').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: meses,
+          datasets: [{
+            label: 'Vendas (R$)',
+            data: dadosVendas.dados,
+            backgroundColor: 'rgba(76, 175, 80, 0.7)'
+          }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Gráfico Financeiro
+      const resFinanceiro = await fetch('/graficos/financeiro');
+      const dadosFin = await resFinanceiro.json();
+
+      new Chart(document.getElementById('graficoFinanceiro').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: meses,
+          datasets: [
+            {
+              label: 'Entradas (R$)',
+              data: dadosFin.entradas,
+              borderColor: 'rgba(33, 150, 243, 0.8)',
+              fill: false,
+              tension: 0.4
+            },
+            {
+              label: 'Saídas (R$)',
+              data: dadosFin.saidas,
+              borderColor: 'rgba(244, 67, 54, 0.8)',
+              fill: false,
+              tension: 0.4
+            }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Gráfico Estoque
+      const resEstoque = await fetch('/graficos/estoque');
+      const dadosEst = await resEstoque.json();
+
+      new Chart(document.getElementById('graficoEstoque').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: meses,
+          datasets: [
+            {
+              label: 'Entradas de Produtos',
+              data: dadosEst.entradas,
+              backgroundColor: 'rgba(255, 193, 7, 0.7)'
+            },
+            {
+              label: 'Saídas de Produtos',
+              data: dadosEst.saidas,
+              backgroundColor: 'rgba(255, 87, 34, 0.7)'
+            }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    carregarGraficos();
+  </script>
+</body>
+</html>
